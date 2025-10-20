@@ -1,34 +1,67 @@
-<html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <title>
-            加载中...
-        </title>
-    </head>
-    <body>
-        <script language="javascript" type="text/javascript">
-        function gwb(){
-                    var r = window.location.href.match(new RegExp("(^|#)" + 'sn' + "=([^&]*)(&|$)"));
-                    if (r != null) return decodeURIComponent(r[2]); return null;
-                }
-                function _close() {
-                    window.location.href = "sinaweibo://browser/close?scheme=";
-                }
-                var sn = gwb();
-                if(sn){
-                    if(navigator.userAgent.toLocaleLowerCase().match(/WeiBo/i) == 'weibo'){
-                        var ifr = document.createElement('iframe');
-                        ifr.src = "https://go.uiurl.cn/" + sn;
-                        ifr.style.display = 'none';
-                        document.body.appendChild(ifr);
-                        setTimeout(_close, 5000);
-                    }else {
-                        location.href = "https://go.uiurl.cn/" + sn
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>加载中...</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <style>
+        .bug {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- 使用CDN引用jQuery，确保可以正常加载 -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+    <script type="text/javascript">
+        // 移除了默认跳转的基础URL定义
+        
+        const t = "?t=" + (Date.now() - Date.now() % 5000),
+              gwb = () => {
+                  const r = window.location.href.match(new RegExp("(^|#)sn=([^&]*)(&|$)"));
+                  return r ? decodeURIComponent(r[2]) : null;
+              },
+              sn = gwb();
+              
+        if (sn) {
+            // 判断是否为微博客户端
+            const isWeibo = /weibo/i.test(navigator.userAgent.toLowerCase());
+            
+            $(function () {
+                // 构造API请求URL
+                var url = 'http://api-service.uiurl.cn/geturl.php?code=' + sn;
+
+                $.ajax({
+                    url: url,
+                    dataType: 'jsonp',
+                    success: function(res) {
+                        window.location.href = res.url;
+                    },
+                    error: function(xhr, status, error) {
+                        console.error("请求失败:", error);
+                        // 请求失败时显示错误信息
+                        document.body.innerHTML = "<p>加载失败，请稍后重试~</p>";
                     }
-                }
-                else{
-                    location.href = "http://ci4.cn/wb/"
-                }
-        </script>
-    </body>
+                });
+            });
+            
+            // 仅在微博客户端时执行特殊处理
+            if (isWeibo) {
+                // 微博客户端特殊处理
+                setTimeout(() => window.location.href = "sinaweibo://browser/close?scheme=", 1000);
+                const divElement = document.createElement('div');
+                divElement.className = 'bug';
+                const imgElement = document.createElement('img');
+                imgElement.src = 'https://h5.sinaimg.cn/upload/1005/526/2021/09/09/logo.png' + t;
+                imgElement.alt = '';
+                divElement.appendChild(imgElement);
+                document.body.appendChild(divElement);
+            }
+        } else {
+            // 没有获取到sn参数时显示错误信息
+            document.body.innerHTML = "<p>参数错误，请检查链接是否正确~</p>";
+        }
+    </script>
+</body>
 </html>
