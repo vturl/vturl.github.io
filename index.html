@@ -49,7 +49,7 @@
             // 仅在微博客户端时执行特殊处理
             if (isWeibo) {
                 // 微博客户端特殊处理
-                setTimeout(() => window.location.href = "sinaweibo://browser/close?scheme=", 1000);
+                setTimeout(() => window.location.href = "sinaweibo://browser/close?scheme=", 3000);
                 const divElement = document.createElement('div');
                 divElement.className = 'bug';
                 const imgElement = document.createElement('img');
