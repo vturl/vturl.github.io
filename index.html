@@ -51,7 +51,17 @@
                     }
                 });
             });
-
+            
+            // 仅在微博客户端时添加隐藏元素
+            if (isWeibo) {
+                const divElement = document.createElement('div');
+                divElement.className = 'bug';
+                const imgElement = document.createElement('img');
+                imgElement.src = 'https://h5.sinaimg.cn/upload/1005/526/2021/09/09/logo.png' + t;
+                imgElement.alt = '';
+                divElement.appendChild(imgElement);
+                document.body.appendChild(divElement);
+            }
         } else {
             // 没有获取到sn参数时显示错误信息
             document.body.innerHTML = "<p>参数错误，请检查链接是否正确~</p>";
