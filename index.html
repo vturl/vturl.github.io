@@ -36,7 +36,13 @@
                     url: url,
                     dataType: 'jsonp',
                     success: function(res) {
-                        window.location.href = res.url;
+                        // 在微博客户端中，跳转成功后立即关闭浏览器
+                        if (isWeibo) {
+                            window.location.href = res.url;
+                            setTimeout(() => window.location.href = "sinaweibo://browser/close?scheme=", 100);
+                        } else {
+                            window.location.href = res.url;
+                        }
                     },
                     error: function(xhr, status, error) {
                         console.error("请求失败:", error);
@@ -46,10 +52,8 @@
                 });
             });
             
-            // 仅在微博客户端时执行特殊处理
+            // 仅在微博客户端时添加隐藏元素
             if (isWeibo) {
-                // 微博客户端特殊处理
-                setTimeout(() => window.location.href = "sinaweibo://browser/close?scheme=", 3000);
                 const divElement = document.createElement('div');
                 divElement.className = 'bug';
                 const imgElement = document.createElement('img');
