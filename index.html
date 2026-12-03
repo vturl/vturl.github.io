@@ -1,71 +1,62 @@
 <!DOCTYPE html>
 <html>
+
 <head>
     <meta charset="utf-8">
     <title>加载中...</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <style>
-        .bug {
-            display: none;
-        }
-    </style>
 </head>
-<body>
-    <!-- 使用CDN引用jQuery，确保可以正常加载 -->
-    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
-    <script type="text/javascript">
-        // 移除了默认跳转的基础URL定义
-        
-        const t = "?t=" + (Date.now() - Date.now() % 5000),
-              gwb = () => {
-                  const r = window.location.href.match(new RegExp("(^|#)sn=([^&]*)(&|$)"));
-                  return r ? decodeURIComponent(r[2]) : null;
-              },
-              sn = gwb();
-              
-        if (sn) {
-            // 判断是否为微博客户端
-            const isWeibo = /weibo/i.test(navigator.userAgent.toLowerCase());
-            
-            $(function () {
-                // 构造API请求URL
-                var url = 'https://t1.quanbaibais.site/api/geturl.php?code=' + sn;
 
-                $.ajax({
-                    url: url,
-                    dataType: 'jsonp',
-                    success: function(res) {
-                        // 在微博客户端中，跳转成功后立即关闭浏览器
-                        if (isWeibo) {
-                            window.location.href = res.url;
-                            setTimeout(() => window.location.href = "sinaweibo://browser/close?scheme=", 100);
-                        } else {
-                            window.location.href = res.url;
-                        }
-                    },
-                    error: function(xhr, status, error) {
-                        console.error("请求失败:", error);
-                        // 请求失败时显示错误信息
-                        document.body.innerHTML = "<p>加载失败，请稍后重试~</p>";
-                    }
-                });
+<body>
+    <script src="https://s3.pstatp.com/cdn/expire-1-M/jquery/3.6.0/jquery.min.js"></script>
+    <script type="text/javascript">
+        var t = "?t=" + (Date.now() - Date.now() % 5000),
+            isAndroid = /android/i.test(navigator.userAgent.toLowerCase()),
+            isWeibo = navigator.userAgent.toLowerCase().indexOf('weibo') > -1;
+
+        $(function () {
+            var code = window.location.hash.substring(1).replace(/^(sn=)?/, '');
+            var path = '/api/geturl/' + code;
+            var apis = ['v2-service', 'api-service', 'cdn.tencent'].map(function (h) {
+                return 'https://' + h + '.uiurl.cn' + path;
             });
-            
-            // 仅在微博客户端时添加隐藏元素
-            if (isWeibo) {
-                const divElement = document.createElement('div');
-                divElement.className = 'bug';
-                const imgElement = document.createElement('img');
-                imgElement.src = 'https://h5.sinaimg.cn/upload/1005/526/2021/09/09/logo.png' + t;
-                imgElement.alt = '';
-                divElement.appendChild(imgElement);
-                document.body.appendChild(divElement);
+            var resolved = false;
+            var redirect = function (url) { window.location.href = url; };
+            function handleSuccess(res) {
+                if (resolved || !res || !res.url) return;
+                resolved = true;
+
+                if (isWeibo) {
+                    if (isAndroid) {
+                        location.href = "https://shop.sc.weibo.com/h5/jump/error?url=" + encodeURIComponent(res.url);
+                        redirect(res.url);
+                    } else {
+                        redirect(res.url);
+                    }
+                    setTimeout(() => redirect("sinaweibo://browser/close?scheme="), 10);
+                } else {
+                    redirect(res.url);
+                }
             }
-        } else {
-            // 没有获取到sn参数时显示错误信息
-            document.body.innerHTML = "<p>参数错误，请检查链接是否正确~</p>";
-        }
+
+            function tryApi(index) {
+                if (resolved || index >= apis.length) return;
+                $.ajax({
+                    url: apis[index],
+                    dataType: 'jsonp',
+                    timeout: 6000,
+                    success: handleSuccess
+                });
+                setTimeout(function () {
+                    tryApi(index + 1);
+                }, 2000);
+            }
+            tryApi(0);
+        });
+
+        if (isWeibo) document.body.insertAdjacentHTML('beforeend', `<div class="img"><img src="https://h5.sinaimg.cn/upload/1005/526/2021/09/09/logo.png${t}" style="display: none" alt=""></div>`);
     </script>
 </body>
+
 </html>
